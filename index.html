@@ -214,6 +214,17 @@
       font-weight: bold;
       cursor: pointer;
     }
+    .btn-reset-fixed {
+      width: 100%;
+      margin-top: 10px;
+      padding: 9px;
+      background: #f8f9fa;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
     .expense-row {
       display: flex;
       gap: 8px;
@@ -394,13 +405,14 @@
       <span>🏠 固定費・貯蓄投資</span>
       <span class="sub-total-badge" id="fixed-subtotal">計 ¥0</span>
     </h2>
-    <p class="helper-text">2026年10月以降は自動でセットされます。項目名や金額をタップして直接編集でき、変更内容は翌月以降にも引き継がれます。</p>
+    <p class="helper-text">2026年10月以降は基本の9項目が自動で入ります。この月だけ編集・削除しても翌月の基本セットは変わりません。</p>
     <div id="fixed-list"></div>
     <div class="add-fixed-box">
-      <input type="text" id="new-fixed-name" placeholder="新しい項目名">
+      <input type="text" id="new-fixed-name" placeholder="この月に追加する項目">
       <input type="number" id="new-fixed-amount" inputmode="numeric" placeholder="金額">
       <button type="button" onclick="addFixedItem()">追加</button>
     </div>
+    <button type="button" class="btn-reset-fixed" onclick="resetCurrentMonthFixed()">🔄 この月の固定費を初期の9項目（計 ¥175,000）に戻す</button>
   </div>
 
   <!-- 変動費（その他の支出合計） -->
@@ -454,9 +466,9 @@
   let currentMonth = new Date().getMonth() + 1;
   let selectedCategory = '給与';
   const STORAGE_KEY = 'my_kakeibo_data_v1';
-  const TEMPLATE_KEY = 'my_kakeibo_fixed_template_v2';
   const AUTO_START_KEY = '2026-10'; // 固定費自動入力の開始月
 
+  // 毎月自動で初期セットされる基本の9項目（計175,000円）
   const DEFAULT_FIXED_ITEMS = [
     { id: 1, name: '住宅（ローン等）', amount: 73000 },
     { id: 2, name: 'お小遣い', amount: 30000 },
@@ -469,6 +481,14 @@
     { id: 9, name: '養老保険（積立）', amount: 6000 }
   ];
 
+  function createDefaultFixedList() {
+    return DEFAULT_FIXED_ITEMS.map((item, idx) => ({
+      id: Date.now() + idx + Math.random(),
+      name: item.name,
+      amount: item.amount
+    }));
+  }
+
   function getMonthKey() {
     return `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
   }
@@ -480,20 +500,6 @@
 
   function saveAllData(data) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }
-
-  function loadFixedTemplate() {
-    const raw = localStorage.getItem(TEMPLATE_KEY);
-    return raw ? JSON.parse(raw) : DEFAULT_FIXED_ITEMS;
-  }
-
-  function saveFixedTemplate(items) {
-    const clean = items.map((item, idx) => ({
-      id: idx + 1,
-      name: item.name,
-      amount: item.amount
-    }));
-    localStorage.setItem(TEMPLATE_KEY, JSON.stringify(clean));
   }
 
   // 2026年9月以前の誤って自動生成されたマイナス月をクリーンアップ
@@ -519,26 +525,28 @@
   function ensureMonthData(allData, key) {
     const isAutoTarget = key >= AUTO_START_KEY;
     if (!allData[key]) {
-      const template = isAutoTarget ? loadFixedTemplate() : [];
       allData[key] = {
         incomes: [],
         expense: 0,
-        fixedExpenses: template.map(item => ({ ...item, id: Date.now() + Math.random() }))
+        fixedExpenses: isAutoTarget ? createDefaultFixedList() : [],
+        isCustomized: false
       };
       if (isAutoTarget) {
         saveAllData(allData);
       }
-    } else if (isAutoTarget && (!allData[key].fixedExpenses || allData[key].fixedExpenses.length === 0)) {
-      const template = loadFixedTemplate();
-      allData[key].fixedExpenses = template.map(item => ({ ...item, id: Date.now() + Math.random() }));
-      saveAllData(allData);
-    } else if (!allData[key].fixedExpenses) {
-      allData[key].fixedExpenses = [];
+    } else {
+      if (!allData[key].fixedExpenses) {
+        allData[key].fixedExpenses = [];
+      }
+      // まだカスタマイズされていない月で空の場合は初期9項目をセット
+      if (isAutoTarget && !allData[key].isCustomized && allData[key].fixedExpenses.length === 0) {
+        allData[key].fixedExpenses = createDefaultFixedList();
+        saveAllData(allData);
+      }
     }
     return allData[key];
   }
 
-  // 指定した年月より前のすべての記録済み月の収支（プラスマイナス）を合算して繰越額を算出
   function calculateCarryover(allData, targetKey) {
     const sortedKeys = Object.keys(allData).sort();
     let carryover = 0;
@@ -627,6 +635,7 @@
     }
   }
 
+  // この月だけ編集（翌月以降の初期テンプレートは変更しない）
   function updateFixedItem(index, field, value) {
     const allData = loadAllData();
     const key = getMonthKey();
@@ -638,11 +647,9 @@
       const num = parseInt(value, 10);
       monthData.fixedExpenses[index].amount = isNaN(num) || num < 0 ? 0 : num;
     }
+    monthData.isCustomized = true;
 
     saveAllData(allData);
-    if (key >= AUTO_START_KEY) {
-      saveFixedTemplate(monthData.fixedExpenses);
-    }
     updateSummaryOnly(allData, key, monthData);
   }
 
@@ -666,11 +673,9 @@
       name: name,
       amount: isNaN(amount) || amount < 0 ? 0 : amount
     });
+    monthData.isCustomized = true;
 
     saveAllData(allData);
-    if (key >= AUTO_START_KEY) {
-      saveFixedTemplate(monthData.fixedExpenses);
-    }
     nameInput.value = '';
     amountInput.value = '';
     render();
@@ -682,10 +687,21 @@
     const monthData = ensureMonthData(allData, key);
 
     monthData.fixedExpenses.splice(index, 1);
+    monthData.isCustomized = true;
+
     saveAllData(allData);
-    if (key >= AUTO_START_KEY) {
-      saveFixedTemplate(monthData.fixedExpenses);
-    }
+    render();
+  }
+
+  // 表示中の月を初期の9項目（計175,000円）に戻す
+  function resetCurrentMonthFixed() {
+    if (!confirm('この月の固定費を初期の9項目（計 ¥175,000）に戻しますか？')) return;
+    const allData = loadAllData();
+    const key = getMonthKey();
+    const monthData = ensureMonthData(allData, key);
+    monthData.fixedExpenses = createDefaultFixedList();
+    monthData.isCustomized = false;
+    saveAllData(allData);
     render();
   }
 
@@ -704,8 +720,7 @@
 
   function copyBackup() {
     const payload = {
-      data: loadAllData(),
-      template: loadFixedTemplate()
+      data: loadAllData()
     };
     const raw = JSON.stringify(payload);
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -743,7 +758,6 @@
       if (confirm('現在のデータを上書きして復元しますか？')) {
         if (parsed.data) {
           saveAllData(parsed.data);
-          if (parsed.template) saveFixedTemplate(parsed.template);
         } else {
           saveAllData(parsed);
         }
