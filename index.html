@@ -117,7 +117,15 @@
       color: var(--primary-dark);
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+    }
+    .sub-total-badge {
+      font-size: 13px;
+      background: #fdecea;
+      color: var(--expense);
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: bold;
     }
     .cat-chips {
       display: flex;
@@ -145,10 +153,10 @@
     }
     input[type="text"], input[type="number"], textarea {
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 12px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      font-size: 16px;
+      font-size: 15px;
       outline: none;
       background: #fafafa;
       font-family: inherit;
@@ -173,17 +181,14 @@
     }
     .btn-secondary {
       width: 100%;
-      padding: 12px;
+      padding: 11px;
       background: var(--primary-light);
       color: var(--primary-dark);
       border: 1px solid var(--primary);
       border-radius: 10px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: bold;
       cursor: pointer;
-    }
-    .btn-secondary:active {
-      background: #cce8e5;
     }
     .expense-row {
       display: flex;
@@ -195,6 +200,57 @@
     .expense-row button {
       width: auto;
       padding: 0 20px;
+    }
+    .fixed-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .fixed-item:last-child {
+      border-bottom: none;
+    }
+    .fixed-name-input {
+      flex: 1.4;
+      font-weight: bold;
+      padding: 8px 10px !important;
+      font-size: 14px !important;
+    }
+    .fixed-amount-input {
+      flex: 0.9;
+      text-align: right;
+      padding: 8px 10px !important;
+      font-size: 14px !important;
+      color: var(--expense);
+      font-weight: bold;
+    }
+    .add-fixed-box {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+    .add-fixed-box input[type="text"] {
+      flex: 1.4;
+      padding: 9px 10px;
+      font-size: 14px;
+    }
+    .add-fixed-box input[type="number"] {
+      flex: 0.9;
+      padding: 9px 10px;
+      font-size: 14px;
+    }
+    .add-fixed-box button {
+      padding: 0 14px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-weight: bold;
+      font-size: 14px;
+      cursor: pointer;
     }
     .list-item {
       display: flex;
@@ -227,14 +283,21 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .empty-msg {
       text-align: center;
       color: var(--text-muted);
       font-size: 14px;
       padding: 16px 0;
+    }
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: -6px 0 10px 0;
+      line-height: 1.4;
     }
     .backup-desc {
       font-size: 13px;
@@ -268,7 +331,7 @@
         <div class="summary-val val-inc" id="total-income">¥0</div>
       </div>
       <div class="summary-box">
-        <div class="summary-label">支出合計</div>
+        <div class="summary-label">支出合計（固定＋変動）</div>
         <div class="summary-val val-exp" id="total-expense">¥0</div>
       </div>
     </div>
@@ -280,7 +343,7 @@
 
   <!-- 収入入力 -->
   <div class="card">
-    <h2>💰 収入を記録する</h2>
+    <h2><span>💰 収入を記録する</span></h2>
     <div class="cat-chips" id="category-chips">
       <button type="button" class="chip active" onclick="selectCategory(this, '給与')">給与</button>
       <button type="button" class="chip" onclick="selectCategory(this, 'ボーナス')">ボーナス</button>
@@ -296,24 +359,39 @@
     <button class="btn-primary" onclick="addIncome()">収入を追加</button>
   </div>
 
-  <!-- 支出合計入力 -->
+  <!-- 固定費・貯蓄投資リスト -->
   <div class="card">
-    <h2>💸 今月の支出合計</h2>
+    <h2>
+      <span>🏠 固定費・貯蓄投資</span>
+      <span class="sub-total-badge" id="fixed-subtotal">計 ¥0</span>
+    </h2>
+    <p class="helper-text">項目名や金額をタップして直接編集できます。変更内容は翌月以降の新しい月にも自動で引き継がれます。</p>
+    <div id="fixed-list"></div>
+    <div class="add-fixed-box">
+      <input type="text" id="new-fixed-name" placeholder="新しい項目名">
+      <input type="number" id="new-fixed-amount" inputmode="numeric" placeholder="金額">
+      <button type="button" onclick="addFixedItem()">追加</button>
+    </div>
+  </div>
+
+  <!-- 変動費（その他の支出合計） -->
+  <div class="card">
+    <h2><span>💸 変動費（食費・日用品など）</span></h2>
     <div class="expense-row">
-      <input type="number" id="expense-input" inputmode="numeric" placeholder="支出の合計金額（円）">
+      <input type="number" id="expense-input" inputmode="numeric" placeholder="変動費の合計金額（円）">
       <button class="btn-primary" onclick="saveExpense()">保存</button>
     </div>
   </div>
 
   <!-- 収入履歴リスト -->
   <div class="card">
-    <h2>📋 今月の収入リスト</h2>
+    <h2><span>📋 今月の収入リスト</span></h2>
     <div id="income-list"></div>
   </div>
 
   <!-- バックアップ・復元 -->
   <div class="card">
-    <h2>⚙️ データのバックアップ・復元</h2>
+    <h2><span>⚙️ データのバックアップ・復元</span></h2>
     <p class="backup-desc">機種変更やデータ消去に備えて、全期間の記録をコピーしてメモ帳などに保存できます。</p>
     <button class="btn-secondary" onclick="copyBackup()">📋 バックアップデータをコピー</button>
     
@@ -347,6 +425,20 @@
   let currentMonth = new Date().getMonth() + 1;
   let selectedCategory = '給与';
   const STORAGE_KEY = 'my_kakeibo_data_v1';
+  const TEMPLATE_KEY = 'my_kakeibo_fixed_template_v2';
+
+  // 画像の「固定費（計14.6万）」＋「貯蓄・投資（計2.9万）」の初期リスト
+  const DEFAULT_FIXED_ITEMS = [
+    { id: 1, name: '住宅（ローン等）', amount: 73000 },
+    { id: 2, name: 'お小遣い', amount: 30000 },
+    { id: 3, name: '水道光熱費（平均）', amount: 20000 },
+    { id: 4, name: '通信費（スマホ・ネット）', amount: 11000 },
+    { id: 5, name: '教育費', amount: 7000 },
+    { id: 6, name: '保険料（掛け捨て）', amount: 5000 },
+    { id: 7, name: '先取り貯蓄（現金）', amount: 13000 },
+    { id: 8, name: '新NISA（積立投資）', amount: 10000 },
+    { id: 9, name: '養老保険（積立）', amount: 6000 }
+  ];
 
   function getMonthKey() {
     return `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
@@ -359,6 +451,37 @@
 
   function saveAllData(data) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function loadFixedTemplate() {
+    const raw = localStorage.getItem(TEMPLATE_KEY);
+    return raw ? JSON.parse(raw) : DEFAULT_FIXED_ITEMS;
+  }
+
+  function saveFixedTemplate(items) {
+    const clean = items.map((item, idx) => ({
+      id: idx + 1,
+      name: item.name,
+      amount: item.amount
+    }));
+    localStorage.setItem(TEMPLATE_KEY, JSON.stringify(clean));
+  }
+
+  function ensureMonthData(allData, key) {
+    if (!allData[key]) {
+      const template = loadFixedTemplate();
+      allData[key] = {
+        incomes: [],
+        expense: 0,
+        fixedExpenses: template.map(item => ({ ...item, id: Date.now() + Math.random() }))
+      };
+      saveAllData(allData);
+    } else if (!allData[key].fixedExpenses || allData[key].fixedExpenses.length === 0) {
+      const template = loadFixedTemplate();
+      allData[key].fixedExpenses = template.map(item => ({ ...item, id: Date.now() + Math.random() }));
+      saveAllData(allData);
+    }
+    return allData[key];
   }
 
   function changeMonth(delta) {
@@ -402,11 +525,9 @@
 
     const allData = loadAllData();
     const key = getMonthKey();
-    if (!allData[key]) {
-      allData[key] = { incomes: [], expense: 0 };
-    }
+    const monthData = ensureMonthData(allData, key);
 
-    allData[key].incomes.push({
+    monthData.incomes.push({
       id: Date.now(),
       category: finalCategory,
       amount: amount
@@ -430,6 +551,62 @@
     }
   }
 
+  function updateFixedItem(index, field, value) {
+    const allData = loadAllData();
+    const key = getMonthKey();
+    const monthData = ensureMonthData(allData, key);
+
+    if (field === 'name') {
+      monthData.fixedExpenses[index].name = value.trim() || '固定費';
+    } else if (field === 'amount') {
+      const num = parseInt(value, 10);
+      monthData.fixedExpenses[index].amount = isNaN(num) || num < 0 ? 0 : num;
+    }
+
+    saveAllData(allData);
+    saveFixedTemplate(monthData.fixedExpenses);
+    updateSummaryOnly(monthData);
+  }
+
+  function addFixedItem() {
+    const nameInput = document.getElementById('new-fixed-name');
+    const amountInput = document.getElementById('new-fixed-amount');
+    const name = nameInput.value.trim();
+    const amount = parseInt(amountInput.value, 10);
+
+    if (!name) {
+      alert('項目名を入力してください');
+      return;
+    }
+
+    const allData = loadAllData();
+    const key = getMonthKey();
+    const monthData = ensureMonthData(allData, key);
+
+    monthData.fixedExpenses.push({
+      id: Date.now(),
+      name: name,
+      amount: isNaN(amount) || amount < 0 ? 0 : amount
+    });
+
+    saveAllData(allData);
+    saveFixedTemplate(monthData.fixedExpenses);
+    nameInput.value = '';
+    amountInput.value = '';
+    render();
+  }
+
+  function deleteFixedItem(index) {
+    const allData = loadAllData();
+    const key = getMonthKey();
+    const monthData = ensureMonthData(allData, key);
+
+    monthData.fixedExpenses.splice(index, 1);
+    saveAllData(allData);
+    saveFixedTemplate(monthData.fixedExpenses);
+    render();
+  }
+
   function saveExpense() {
     const expInput = document.getElementById('expense-input');
     const val = parseInt(expInput.value, 10);
@@ -437,20 +614,18 @@
 
     const allData = loadAllData();
     const key = getMonthKey();
-    if (!allData[key]) {
-      allData[key] = { incomes: [], expense: 0 };
-    }
-    allData[key].expense = expense;
+    const monthData = ensureMonthData(allData, key);
+    monthData.expense = expense;
     saveAllData(allData);
     render();
   }
 
   function copyBackup() {
-    const raw = localStorage.getItem(STORAGE_KEY) || '{}';
-    if (raw === '{}') {
-      alert('バックアップするデータがまだありません。');
-      return;
-    }
+    const payload = {
+      data: loadAllData(),
+      template: loadFixedTemplate()
+    };
+    const raw = JSON.stringify(payload);
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(raw).then(() => {
         alert('バックアップデータをコピーしました！\nメモ帳アプリなどに貼り付けて保管してください。');
@@ -484,7 +659,12 @@
         throw new Error('Invalid format');
       }
       if (confirm('現在のデータを上書きして復元しますか？')) {
-        saveAllData(parsed);
+        if (parsed.data) {
+          saveAllData(parsed.data);
+          if (parsed.template) saveFixedTemplate(parsed.template);
+        } else {
+          saveAllData(parsed);
+        }
         document.getElementById('restore-input').value = '';
         render();
         alert('データの復元が完了しました！');
@@ -494,24 +674,43 @@
     }
   }
 
+  function updateSummaryOnly(monthData) {
+    const totalInc = monthData.incomes.reduce((sum, item) => sum + item.amount, 0);
+    const totalFixed = (monthData.fixedExpenses || []).reduce((sum, item) => sum + item.amount, 0);
+    const varExp = monthData.expense || 0;
+    const totalExp = totalFixed + varExp;
+    const balance = totalInc - totalExp;
+
+    document.getElementById('fixed-subtotal').textContent = `計 ¥${totalFixed.toLocaleString()}`;
+    document.getElementById('total-income').textContent = `¥${totalInc.toLocaleString()}`;
+    document.getElementById('total-expense').textContent = `¥${totalExp.toLocaleString()}`;
+
+    const balEl = document.getElementById('balance-amount');
+    balEl.textContent = `${balance < 0 ? '-' : ''}¥${Math.abs(balance).toLocaleString()}`;
+    balEl.style.color = balance < 0 ? '#e74c3c' : '#00897b';
+  }
+
   function render() {
     document.getElementById('current-month-label').textContent = `${currentYear}年${currentMonth}月`;
     const allData = loadAllData();
     const key = getMonthKey();
-    const monthData = allData[key] || { incomes: [], expense: 0 };
+    const monthData = ensureMonthData(allData, key);
 
-    const totalInc = monthData.incomes.reduce((sum, item) => sum + item.amount, 0);
-    const totalExp = monthData.expense || 0;
-    const balance = totalInc - totalExp;
+    updateSummaryOnly(monthData);
+    document.getElementById('expense-input').value = monthData.expense > 0 ? monthData.expense : '';
 
-    document.getElementById('total-income').textContent = `¥${totalInc.toLocaleString()}`;
-    document.getElementById('total-expense').textContent = `¥${totalExp.toLocaleString()}`;
-    
-    const balEl = document.getElementById('balance-amount');
-    balEl.textContent = `${balance < 0 ? '-' : ''}¥${Math.abs(balance).toLocaleString()}`;
-    balEl.style.color = balance < 0 ? '#e74c3c' : '#00897b';
-
-    document.getElementById('expense-input').value = totalExp > 0 ? totalExp : '';
+    const fixedEl = document.getElementById('fixed-list');
+    if (monthData.fixedExpenses.length === 0) {
+      fixedEl.innerHTML = '<div class="empty-msg">項目が登録されていません</div>';
+    } else {
+      fixedEl.innerHTML = monthData.fixedExpenses.map((item, idx) => `
+        <div class="fixed-item">
+          <input type="text" class="fixed-name-input" value="${escapeHtml(item.name)}" onchange="updateFixedItem(${idx}, 'name', this.value)">
+          <input type="number" class="fixed-amount-input" inputmode="numeric" value="${item.amount || ''}" placeholder="0" onchange="updateFixedItem(${idx}, 'amount', this.value)">
+          <button type="button" class="btn-del" onclick="deleteFixedItem(${idx})">✕</button>
+        </div>
+      `).join('');
+    }
 
     const listEl = document.getElementById('income-list');
     if (monthData.incomes.length === 0) {
@@ -530,7 +729,7 @@
   }
 
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, function(m) {
+    return String(str).replace(/[&<>"']/g, function(m) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
     });
   }
