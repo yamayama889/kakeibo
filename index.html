@@ -394,7 +394,7 @@
       <span>🏠 固定費・貯蓄投資</span>
       <span class="sub-total-badge" id="fixed-subtotal">計 ¥0</span>
     </h2>
-    <p class="helper-text">項目名や金額をタップして直接編集できます。変更内容は翌月以降の新しい月にも自動で引き継がれます。</p>
+    <p class="helper-text">2026年10月以降は自動でセットされます。項目名や金額をタップして直接編集でき、変更内容は翌月以降にも引き継がれます。</p>
     <div id="fixed-list"></div>
     <div class="add-fixed-box">
       <input type="text" id="new-fixed-name" placeholder="新しい項目名">
@@ -455,6 +455,7 @@
   let selectedCategory = '給与';
   const STORAGE_KEY = 'my_kakeibo_data_v1';
   const TEMPLATE_KEY = 'my_kakeibo_fixed_template_v2';
+  const AUTO_START_KEY = '2026-10'; // 固定費自動入力の開始月
 
   const DEFAULT_FIXED_ITEMS = [
     { id: 1, name: '住宅（ローン等）', amount: 73000 },
@@ -495,19 +496,44 @@
     localStorage.setItem(TEMPLATE_KEY, JSON.stringify(clean));
   }
 
+  // 2026年9月以前の誤って自動生成されたマイナス月をクリーンアップ
+  function cleanupOldAutoMonths() {
+    const allData = loadAllData();
+    let changed = false;
+    for (const k of Object.keys(allData)) {
+      if (k < AUTO_START_KEY) {
+        const m = allData[k];
+        const hasIncome = m.incomes && m.incomes.length > 0;
+        const hasVarExp = m.expense && m.expense > 0;
+        if (!hasIncome && !hasVarExp) {
+          delete allData[k];
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      saveAllData(allData);
+    }
+  }
+
   function ensureMonthData(allData, key) {
+    const isAutoTarget = key >= AUTO_START_KEY;
     if (!allData[key]) {
-      const template = loadFixedTemplate();
+      const template = isAutoTarget ? loadFixedTemplate() : [];
       allData[key] = {
         incomes: [],
         expense: 0,
         fixedExpenses: template.map(item => ({ ...item, id: Date.now() + Math.random() }))
       };
-      saveAllData(allData);
-    } else if (!allData[key].fixedExpenses || allData[key].fixedExpenses.length === 0) {
+      if (isAutoTarget) {
+        saveAllData(allData);
+      }
+    } else if (isAutoTarget && (!allData[key].fixedExpenses || allData[key].fixedExpenses.length === 0)) {
       const template = loadFixedTemplate();
       allData[key].fixedExpenses = template.map(item => ({ ...item, id: Date.now() + Math.random() }));
       saveAllData(allData);
+    } else if (!allData[key].fixedExpenses) {
+      allData[key].fixedExpenses = [];
     }
     return allData[key];
   }
@@ -614,7 +640,9 @@
     }
 
     saveAllData(allData);
-    saveFixedTemplate(monthData.fixedExpenses);
+    if (key >= AUTO_START_KEY) {
+      saveFixedTemplate(monthData.fixedExpenses);
+    }
     updateSummaryOnly(allData, key, monthData);
   }
 
@@ -640,7 +668,9 @@
     });
 
     saveAllData(allData);
-    saveFixedTemplate(monthData.fixedExpenses);
+    if (key >= AUTO_START_KEY) {
+      saveFixedTemplate(monthData.fixedExpenses);
+    }
     nameInput.value = '';
     amountInput.value = '';
     render();
@@ -653,7 +683,9 @@
 
     monthData.fixedExpenses.splice(index, 1);
     saveAllData(allData);
-    saveFixedTemplate(monthData.fixedExpenses);
+    if (key >= AUTO_START_KEY) {
+      saveFixedTemplate(monthData.fixedExpenses);
+    }
     render();
   }
 
@@ -715,6 +747,7 @@
         } else {
           saveAllData(parsed);
         }
+        cleanupOldAutoMonths();
         document.getElementById('restore-input').value = '';
         render();
         alert('データの復元が完了しました！');
@@ -792,6 +825,7 @@
     });
   }
 
+  cleanupOldAutoMonths();
   render();
 </script>
 </body>
